@@ -57,6 +57,31 @@ h2{color:#fff;font-size:13px;margin:4px 4px 8px;text-shadow:0 2px 0 var(--ink);f
 .silh{filter:brightness(0) invert(1)}
 #anim-txt{color:#fff;font-size:20px;font-weight:800;text-align:center}
 #anim-x{background:var(--yel);border:3px solid var(--ink);border-radius:99px;padding:8px 22px;font:inherit;font-weight:800;cursor:pointer;color:var(--ink)}
+#anim.evolution{background:radial-gradient(ellipse at 50% 30%,#3a2a6e 0%,#120a2e 78%)}
+.evo-box{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:520px;width:100%}
+.evo-kicker{color:#ffe066;font-weight:900;letter-spacing:.35em;font-size:13px;text-transform:uppercase}
+.evo-scene{position:relative;width:min(80vw,330px);height:300px;display:flex;align-items:center;justify-content:center}
+.evo-rayons{position:absolute;inset:-40px;background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.14) 0 9deg,transparent 9deg 24deg);border-radius:50%;animation:asSpin 14s linear infinite;-webkit-mask-image:radial-gradient(circle,#000 30%,transparent 68%);mask-image:radial-gradient(circle,#000 30%,transparent 68%);opacity:0;transition:opacity .6s ease;pointer-events:none}
+.evo-scene.lit .evo-rayons,.ecl-scene.lit .evo-rayons{opacity:1}
+.evo-poke{position:relative;width:225px;height:225px;object-fit:contain;filter:drop-shadow(0 14px 26px rgba(0,0,0,.6))}
+.evo-poke.silh{filter:brightness(0) invert(1) drop-shadow(0 0 18px rgba(255,255,255,.35))}
+.evo-poke.revele{animation:pop .55s cubic-bezier(.2,1.3,.4,1) both}
+.evo-nom{color:#fff;font-size:30px;font-weight:900;text-align:center;text-shadow:0 3px 0 rgba(0,0,0,.45)}
+#anim-txt.evo-quote{color:#fdf6d8;font-size:19px;line-height:1.5;white-space:pre-line;max-width:520px}
+#anim.evolution #anim-x{background:linear-gradient(135deg,#7c3aed,#f59e0b);color:#fff;border:3px solid #ffe9a8;font-size:21px;padding:15px 40px;box-shadow:0 0 26px rgba(167,139,250,.8),0 10px 24px rgba(0,0,0,.5);animation:duelPulse 1.1s ease-in-out infinite}
+#anim.eclosion{background:radial-gradient(ellipse at 50% 30%,#5a3a10 0%,#1c0f2a 80%)}
+.ecl-box{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:520px;width:100%}
+.ecl-kicker{color:#ffd98a;font-weight:900;letter-spacing:.35em;font-size:13px;text-transform:uppercase}
+.ecl-scene{position:relative;width:min(80vw,330px);height:300px;display:flex;align-items:center;justify-content:center}
+.ecl-egg{position:relative;width:150px;height:195px}
+.ecl-egg .oeuf-svg{width:150px;height:195px;display:block}
+.ecl-egg.wiggle{animation:wig .5s ease-in-out 4}
+.ecl-crack{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;transition:opacity .3s ease;pointer-events:none}
+.ecl-egg.cracked .ecl-crack{opacity:1}
+.ecl-poke{position:relative;width:215px;height:215px;object-fit:contain;animation:pop .55s cubic-bezier(.2,1.3,.4,1) both;filter:drop-shadow(0 14px 26px rgba(0,0,0,.6))}
+.ecl-nom{color:#fff;font-size:30px;font-weight:900;text-align:center;text-shadow:0 3px 0 rgba(0,0,0,.45)}
+#anim-txt.ecl-quote{color:#fff3d6;font-size:19px;line-height:1.5;white-space:pre-line;max-width:520px}
+#anim.eclosion #anim-x{background:linear-gradient(135deg,#16a34a,#f59e0b);color:#fff;border:3px solid #fef3c7;font-size:21px;padding:15px 40px;box-shadow:0 0 26px rgba(74,222,128,.75),0 10px 24px rgba(0,0,0,.5);animation:duelPulse 1.1s ease-in-out infinite}
 #anim.duel{background:radial-gradient(ellipse at 50% 28%,#3b1152 0%,#170a2e 72%)}
 .duel-box{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:520px;width:100%}
 .duel-kicker{color:#ff5da2;font-weight:900;letter-spacing:.35em;font-size:13px;text-transform:uppercase}
@@ -2162,7 +2187,7 @@ function jouerAnim(ev){
   const z=$('anim'),st=$('anim-stage'),tx=$('anim-txt');
   if(!z||!st||!tx){animEnCours=false;return}
   z.hidden=false;st.replaceChildren();tx.textContent='';
-  z.classList.remove('duel');z.classList.remove('ombre');z.classList.remove('as');z.style.background='';tx.classList.remove('duel-quote');tx.classList.remove('as-quote');const bx0=$('anim-x');if(bx0)bx0.textContent='Continuer';
+  z.classList.remove('duel');z.classList.remove('ombre');z.classList.remove('as');z.classList.remove('evolution');z.classList.remove('eclosion');z.style.background='';tx.classList.remove('duel-quote');tx.classList.remove('as-quote');tx.classList.remove('evo-quote');tx.classList.remove('ecl-quote');const bx0=$('anim-x');if(bx0)bx0.textContent='Continuer';
   const imgDe=(esp)=>{const id=dexId({espece:esp});if(!id)return el('div','noimg','❔');const im=el('img','anim-sprite');im.src='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/'+id+'.png';im.alt=esp;return im};
   const flash=()=>{st.classList.remove('flash');void st.offsetWidth;st.classList.add('flash')};
   if(ev.type==='duel'){
@@ -2229,19 +2254,52 @@ function jouerAnim(ev){
     if(idA)setTimeout(()=>{try{criPoke({dex_id:idA,espece:ev.espece||ev.nom||''},true)}catch(e){}},480);
     return;
   }
-  if(ev.type==='eclosion'){
-    const egg=el('div','anim-egg');egg.innerHTML='<svg viewBox="0 0 100 130" class="oeuf-svg" role="img" aria-label="Œuf de Pokémon"><path d="M50 4C73 4 89 46 89 79 89 109 72 126 50 126 28 126 11 109 11 79 11 46 27 4 50 4Z" fill="#fdf6e0" stroke="#d9c68f" stroke-width="3"/><ellipse cx="36" cy="52" rx="11" ry="8" fill="#7ac74f" opacity=".85" transform="rotate(-18 36 52)"/><ellipse cx="64" cy="86" rx="13" ry="9" fill="#7ac74f" opacity=".85" transform="rotate(14 64 86)"/><ellipse cx="60" cy="30" rx="7" ry="5" fill="#f2a65a" opacity=".9" transform="rotate(10 60 30)"/><ellipse cx="30" cy="98" rx="6" ry="4.5" fill="#f2a65a" opacity=".9"/><ellipse cx="42" cy="72" rx="5" ry="4" fill="#7ac74f" opacity=".7"/></svg>';st.append(egg);tx.textContent='Oh ? L’œuf bouge…';
-    setTimeout(()=>egg.classList.add('wiggle'),400);
-    setTimeout(()=>{tx.textContent='Il va éclore !'},2100);
-    setTimeout(()=>{flash();st.replaceChildren(imgDe(ev.espece));tx.textContent='✨ '+(ev.nom||ev.espece)+' est né ! ✨'},3000);
-  }else if(ev.type==='evolution'){
-    const a=imgDe(ev.avant),b=imgDe(ev.apres);a.classList.add('silh');b.classList.add('silh');b.style.display='none';st.append(a,b);
-    tx.textContent='Quoi ? '+(ev.nom||ev.avant)+' évolue !';
-    let delai=320,n=0;
-    const swap=()=>{const showA=a.style.display!=='none';a.style.display=showA?'none':'';b.style.display=showA?'':'none';n++;delai=Math.max(70,delai*0.82);
+  if(ev.type==='evolution'){
+    z.classList.add('evolution');
+    const box=el('div','evo-box');
+    box.append(el('div','evo-kicker','✨ Évolution'));
+    const scene=el('div','evo-scene');
+    scene.append(el('div','evo-rayons'));
+    const idA=dexId({espece:ev.avant||''}),idB=dexId({espece:ev.apres||''});
+    const mk=(id,esp)=>{let im;if(id){im=el('img');im.src=officialUrl(id)}else{im=imgDe(esp)}im.classList.add('evo-poke');im.classList.add('silh');im.alt=esp||'';return im};
+    const a=mk(idA,ev.avant),b=mk(idB,ev.apres);b.style.display='none';scene.append(a,b);
+    box.append(scene);
+    const nomEl=el('div','evo-nom',ev.nom||ev.avant||'');box.append(nomEl);
+    st.append(box);
+    tx.classList.add('evo-quote');tx.textContent='Quoi ? '+(ev.nom||ev.avant)+' évolue !';
+    const bx=$('anim-x');if(bx)bx.textContent=ev.bouton||'✨ Magnifique !';
+    let delai=330,n=0;
+    const swap=()=>{const showA=a.style.display!=='none';a.style.display=showA?'none':'';b.style.display=showA?'':'none';n++;delai=Math.max(65,delai*0.82);
       if(n<16)setTimeout(swap,delai);
-      else{a.style.display='none';b.style.display='';b.classList.remove('silh');flash();tx.textContent='✨ '+(ev.nom||ev.avant)+' a évolué en '+ev.apres+' ! ✨'}};
-    setTimeout(swap,750);
+      else{a.style.display='none';b.style.display='';b.classList.remove('silh');b.classList.add('revele');scene.classList.add('lit');flash();
+        if(idB)try{criPoke({dex_id:idB,espece:ev.apres},true)}catch(e){}
+        nomEl.textContent=(ev.nom||ev.avant)+' → '+(ev.apres||'');
+        tx.textContent=ev.texte||('✨ '+(ev.nom||ev.avant)+' a évolué en '+ev.apres+' ! ✨')}};
+    setTimeout(swap,800);
+    return;
+  }
+  if(ev.type==='eclosion'){
+    z.classList.add('eclosion');
+    const box=el('div','ecl-box');
+    box.append(el('div','ecl-kicker','🥚 Éclosion'));
+    const scene=el('div','ecl-scene');
+    scene.append(el('div','evo-rayons'));
+    const egg=el('div','ecl-egg');egg.innerHTML='<svg viewBox="0 0 100 130" class="oeuf-svg" role="img" aria-label="Œuf de Pokémon"><path d="M50 4C73 4 89 46 89 79 89 109 72 126 50 126 28 126 11 109 11 79 11 46 27 4 50 4Z" fill="#fdf6e0" stroke="#d9c68f" stroke-width="3"/><ellipse cx="36" cy="52" rx="11" ry="8" fill="#7ac74f" opacity=".85" transform="rotate(-18 36 52)"/><ellipse cx="64" cy="86" rx="13" ry="9" fill="#7ac74f" opacity=".85" transform="rotate(14 64 86)"/><ellipse cx="60" cy="30" rx="7" ry="5" fill="#f2a65a" opacity=".9" transform="rotate(10 60 30)"/><ellipse cx="30" cy="98" rx="6" ry="4.5" fill="#f2a65a" opacity=".9"/><ellipse cx="42" cy="72" rx="5" ry="4" fill="#7ac74f" opacity=".7"/></svg><svg class="ecl-crack" viewBox="0 0 100 130"><path d="M18 60 L33 69 L27 80 L43 88 L39 101" fill="none" stroke="#8a6d3b" stroke-width="2.5" stroke-linejoin="round"/><path d="M80 52 L65 63 L71 75 L57 83" fill="none" stroke="#8a6d3b" stroke-width="2.5" stroke-linejoin="round"/><path d="M50 16 L45 31 L56 39 L52 50" fill="none" stroke="#8a6d3b" stroke-width="2.5" stroke-linejoin="round"/></svg>';scene.append(egg);
+    box.append(scene);
+    st.append(box);
+    tx.classList.add('ecl-quote');tx.textContent='Oh ? L’œuf bouge…';
+    const bx=$('anim-x');if(bx)bx.textContent=ev.bouton||'🥚 Bienvenue !';
+    const idB=dexId({espece:ev.espece||ev.nom||''});
+    setTimeout(()=>egg.classList.add('wiggle'),400);
+    setTimeout(()=>{egg.classList.add('cracked');tx.textContent='Il craque… il va éclore !'},1900);
+    setTimeout(()=>egg.classList.add('wiggle'),2050);
+    setTimeout(()=>{flash();scene.classList.add('lit');egg.remove();
+      let im;if(idB){im=el('img','ecl-poke');im.src=officialUrl(idB);im.alt=ev.nom||ev.espece||''}else{im=imgDe(ev.espece);im.classList.add('ecl-poke')}
+      scene.append(im);
+      box.append(el('div','ecl-nom',ev.nom||ev.espece||''));
+      if(idB)try{criPoke({dex_id:idB,espece:ev.espece},true)}catch(e){}
+      tx.textContent=ev.texte||('✨ '+(ev.nom||ev.espece)+' est né ! ✨')},3100);
+    return;
   }
 }
 const animX=$('anim-x');if(animX)animX.addEventListener('click',fermerAnim);
@@ -2929,7 +2987,7 @@ function majLock(){
   const tb=el('button','locktest','🔧 Tester le son');tb.type='button';tb.onclick=ouvrirTestSon;z.append(tb);
   const te=el('button','locktest','📤 Tester l’envoi');te.type='button';te.onclick=testerEnvoi;z.append(te);
   const tr=el('div','','');tr.id='test-envoi-rapport';tr.style.cssText='white-space:pre-wrap;font-size:.82rem;margin-top:6px;text-align:left';z.append(tr);
-  const tv=el('div','','version v131');tv.style.cssText='font-size:.72rem;opacity:.55;margin-top:4px';z.append(tv);
+  const tv=el('div','','version v132');tv.style.cssText='font-size:.72rem;opacity:.55;margin-top:4px';z.append(tv);
   const bx=el('button','go','💾 Exporter la partie (JSON)');bx.style.cssText='margin-top:8px';bx.onclick=()=>exporterPartie();z.append(bx);
   const bs=el('button','go','');bs.style.cssText='margin-top:8px;margin-left:8px';const majBs=()=>{bs.textContent=sonActif?'🔊 Son : oui':'🔇 Son : non'};majBs();bs.onclick=()=>{sonActif=!sonActif;try{localStorage.setItem('sonActif',sonActif?'1':'0')}catch(e){}majBs();if(sonActif)sonner('clic')};z.append(bs);
 }
