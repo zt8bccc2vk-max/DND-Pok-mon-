@@ -81,6 +81,22 @@ h2{color:#fff;font-size:13px;margin:4px 4px 8px;text-shadow:0 2px 0 var(--ink);f
 @keyframes ombreLeve{0%{transform:translate(-50%,48%) scale(.55);opacity:0}30%{opacity:1}68%{transform:translate(-50%,-5%) scale(1.03,1.1)}100%{transform:translate(-50%,0) scale(1);opacity:1}}
 #anim.ombre #anim-txt{color:#e6defc;font-size:19px;line-height:1.5;white-space:pre-line;max-width:520px}
 #anim.ombre #anim-x{background:linear-gradient(135deg,#2b1660,#5b3df0);color:#ece7ff;border:3px solid #cfc4ff;font-size:20px;padding:14px 36px;box-shadow:0 0 24px rgba(110,70,255,.75),0 10px 24px rgba(0,0,0,.5);animation:duelPulse 1.2s ease-in-out infinite}
+#anim.as{background:radial-gradient(ellipse at 50% 30%,#4a2b12 0%,#0b0618 78%)}
+.as-box{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:520px;width:100%}
+.as-kicker{color:#ffd75e;font-weight:900;letter-spacing:.35em;font-size:13px;text-transform:uppercase}
+.as-nom{color:#fff;font-size:32px;font-weight:900;text-align:center;text-shadow:0 3px 0 rgba(0,0,0,.45)}
+.as-scene{position:relative;width:min(80vw,330px);height:300px;display:flex;align-items:center;justify-content:center}
+.as-rayons{position:absolute;inset:-40px;background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.13) 0 9deg,transparent 9deg 24deg);border-radius:50%;animation:asSpin 16s linear infinite;-webkit-mask-image:radial-gradient(circle,#000 30%,transparent 68%);mask-image:radial-gradient(circle,#000 30%,transparent 68%)}
+@keyframes asSpin{to{transform:rotate(360deg)}}
+.as-poke{position:relative;width:235px;height:235px;object-fit:contain;animation:pop .5s ease;filter:drop-shadow(0 14px 26px rgba(0,0,0,.6))}
+.as-onde{position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px 0 0 -60px;border:4px solid rgba(255,255,255,.75);border-radius:50%;animation:asOnde 1s ease-out .25s both;pointer-events:none}
+@keyframes asOnde{from{transform:scale(.4);opacity:.9}to{transform:scale(2.6);opacity:0}}
+.as-part{position:absolute;top:-14px;font-style:normal;width:13px;height:9px;border-radius:80% 0 80% 0;background:#ff9ecb;opacity:0;animation:asPetale 3.4s linear infinite;pointer-events:none}
+.as-part.fumee{width:26px;height:26px;border-radius:50%;background:rgba(190,170,220,.5);filter:blur(3px)}
+@keyframes asPetale{0%{transform:translateY(0) rotate(0deg);opacity:0}12%{opacity:.95}100%{transform:translateY(300px) rotate(300deg);opacity:0}}
+.as-champ{color:#ffe9a8;font-weight:800;font-size:16px}
+#anim-txt.as-quote{color:#fdf6d8;font-size:19px;line-height:1.5;font-style:italic;white-space:pre-line;max-width:520px}
+#anim.as #anim-x{background:linear-gradient(135deg,#3a2a06,#b8860b);color:#fff8e1;border:3px solid #ffd75e;font-size:20px;padding:14px 36px;box-shadow:0 0 24px rgba(255,200,60,.7),0 10px 24px rgba(0,0,0,.5);animation:duelPulse 1.2s ease-in-out infinite}
 .dice{transition:opacity .6s ease,transform .6s ease}
 .dice.gone{opacity:0;transform:scale(.96)}
 .mapsvg{width:100%;height:auto;display:block}
@@ -2112,7 +2128,7 @@ function jouerAnim(ev){
   const z=$('anim'),st=$('anim-stage'),tx=$('anim-txt');
   if(!z||!st||!tx){animEnCours=false;return}
   z.hidden=false;st.replaceChildren();tx.textContent='';
-  z.classList.remove('duel');z.classList.remove('ombre');tx.classList.remove('duel-quote');const bx0=$('anim-x');if(bx0)bx0.textContent='Continuer';
+  z.classList.remove('duel');z.classList.remove('ombre');z.classList.remove('as');z.style.background='';tx.classList.remove('duel-quote');tx.classList.remove('as-quote');const bx0=$('anim-x');if(bx0)bx0.textContent='Continuer';
   const imgDe=(esp)=>{const id=dexId({espece:esp});if(!id)return el('div','noimg','❔');const im=el('img','anim-sprite');im.src='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/'+id+'.png';im.alt=esp;return im};
   const flash=()=>{st.classList.remove('flash');void st.offsetWidth;st.classList.add('flash')};
   if(ev.type==='duel'){
@@ -2143,6 +2159,26 @@ function jouerAnim(ev){
     setTimeout(()=>{scene.classList.add('leve');try{criPoke({dex_id:id94,espece:ev.espece||'Ectoplasma'},true)}catch(e){}},2150);
     setTimeout(()=>{tx.textContent=ev.texte||'✨ Ectoplasma est sorti de l’ombre d’Axel ! ✨'},2500);
     const bx=$('anim-x');if(bx)bx.textContent=ev.bouton||'🌙 Il est là';
+    return;
+  }
+  if(ev.type==='as'){
+    z.classList.add('as');
+    if(ev.couleur)z.style.background='radial-gradient(ellipse at 50% 30%,'+ev.couleur+' 0%,#0b0618 78%)';
+    const box=el('div','as-box');
+    box.append(el('div','as-kicker','⭐ L’as entre en scène'));
+    box.append(el('div','as-nom',ev.nom||''));
+    const scene=el('div','as-scene');
+    scene.append(el('div','as-rayons'));
+    const idA=dexId({espece:ev.espece||ev.nom||''});
+    const im=el('img','as-poke');im.src=ev.image||(idA?officialUrl(idA):'');im.alt=ev.nom||'';scene.append(im);
+    scene.append(el('div','as-onde'));
+    if(ev.effet==='petales'||ev.effet==='fumee'){for(let i=0;i<10;i++){const p=el('i','as-part '+(ev.effet==='fumee'?'fumee':'petale'));p.style.left=(6+i*9.5)+'%';p.style.animationDelay=(i*0.35)+'s';scene.append(p)}}
+    box.append(scene);
+    if(ev.champion)box.append(el('div','as-champ',ev.champion));
+    st.append(box);
+    tx.classList.add('as-quote');tx.textContent=ev.texte||'';
+    const bx=$('anim-x');if(bx)bx.textContent=ev.bouton||'⚔️ Affronter l’as';
+    setTimeout(flash,250);
     return;
   }
   if(ev.type==='eclosion'){
@@ -2845,7 +2881,7 @@ function majLock(){
   const tb=el('button','locktest','🔧 Tester le son');tb.type='button';tb.onclick=ouvrirTestSon;z.append(tb);
   const te=el('button','locktest','📤 Tester l’envoi');te.type='button';te.onclick=testerEnvoi;z.append(te);
   const tr=el('div','','');tr.id='test-envoi-rapport';tr.style.cssText='white-space:pre-wrap;font-size:.82rem;margin-top:6px;text-align:left';z.append(tr);
-  const tv=el('div','','version v129');tv.style.cssText='font-size:.72rem;opacity:.55;margin-top:4px';z.append(tv);
+  const tv=el('div','','version v130');tv.style.cssText='font-size:.72rem;opacity:.55;margin-top:4px';z.append(tv);
   const bx=el('button','go','💾 Exporter la partie (JSON)');bx.style.cssText='margin-top:8px';bx.onclick=()=>exporterPartie();z.append(bx);
   const bs=el('button','go','');bs.style.cssText='margin-top:8px;margin-left:8px';const majBs=()=>{bs.textContent=sonActif?'🔊 Son : oui':'🔇 Son : non'};majBs();bs.onclick=()=>{sonActif=!sonActif;try{localStorage.setItem('sonActif',sonActif?'1':'0')}catch(e){}majBs();if(sonActif)sonner('clic')};z.append(bs);
 }
