@@ -666,7 +666,8 @@ html,body{overflow-x:hidden}
 .dexaudio{width:100%;margin-top:10px}
 
 /* v133 — Pack Spectacle 1 : météo animée, cartes postales, impacts */
-#meteoFx{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+#meteoFx{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden;border-radius:17px}
+#meteoFx .voileMeteo{position:absolute;inset:0;background:rgba(80,90,110,.16)}
 #meteoFx .goutte{position:absolute;top:-14%;width:2px;height:64px;background:linear-gradient(rgba(174,194,224,0),rgba(174,194,224,.75));transform:rotate(12deg);animation:chutePluie linear infinite}
 @keyframes chutePluie{to{transform:translateY(125vh) rotate(12deg)}}
 #meteoFx .flocon{position:absolute;top:-6%;color:#fff;opacity:.85;animation:chuteNeige linear infinite;text-shadow:0 0 6px rgba(255,255,255,.6)}
@@ -688,7 +689,7 @@ html,body{overflow-x:hidden}
 .koFall{animation:koFall 1.1s ease-in forwards}
 @keyframes koFall{25%{transform:translateY(4px) rotate(-4deg)}60%{transform:translateY(16px) rotate(-10deg);filter:grayscale(.8) brightness(.75)}100%{transform:translateY(20px) rotate(-12deg);filter:grayscale(1) brightness(.65);opacity:.75}}
 
-#meteoFx .nuage{position:absolute;left:-240px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(235,238,245,.40),rgba(235,238,245,0) 70%);animation:deriveNuage linear infinite}
+#meteoFx .nuage{position:absolute;left:-240px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(235,238,245,.62),rgba(235,238,245,0) 70%);animation:deriveNuage linear infinite}
 @keyframes deriveNuage{from{transform:translateX(0)}to{transform:translateX(125vw)}}
 
 #replayCap{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:97;max-width:min(680px,92vw);background:rgba(12,10,26,.94);border:2px solid #ffd94d;border-radius:14px;color:#fff;padding:10px 16px;font-weight:700;font-size:15px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.5);cursor:pointer}
@@ -1155,13 +1156,15 @@ let meteoKind='';
 function majMeteoFx(meteo){
   const m=String(meteo||'').toLowerCase();
   const kind=/neige|grêle|grele/.test(m)?'neige':/pluie|orage|averse|bruine/.test(m)?'pluie':/brouillard|brume/.test(m)?'brume':/couvert|nuage|gris/.test(m)?'nuages':/soleil|ensoleill|beau temps|canicule|dégagé|degage|clair/.test(m)?'soleil':'';
-  if(kind===meteoKind)return;meteoKind=kind;
-  let z=$('meteoFx');if(!z){z=el('div','');z.id='meteoFx';document.body.append(z)}
+  let z=$('meteoFx');if(!z){z=el('div','');z.id='meteoFx'}
+  const ar=document.querySelector('.arena');
+  if(ar&&z.parentElement!==ar)ar.append(z);
+  if(kind===meteoKind&&z.parentElement===(ar||document.body))return;meteoKind=kind;
   z.replaceChildren();z.className=kind;
   if(kind==='pluie'){for(let i=0;i<70;i++){const d=el('i','goutte');d.style.left=(Math.random()*100)+'%';d.style.animationDuration=(.55+Math.random()*.5)+'s';d.style.animationDelay=(-Math.random()*1.2)+'s';z.append(d)}}
   else if(kind==='neige'){for(let i=0;i<45;i++){const d=el('i','flocon');d.style.left=(Math.random()*100)+'%';d.style.fontSize=(8+Math.random()*10)+'px';d.style.animationDuration=(5+Math.random()*5)+'s';d.style.animationDelay=(-Math.random()*8)+'s';d.textContent='❄';z.append(d)}}
   else if(kind==='soleil'){z.append(el('div','rayons'))}
-  else if(kind==='nuages'){for(let i=0;i<6;i++){const d=el('div','nuage');d.style.top=(Math.random()*46)+'%';d.style.width=(150+Math.random()*170)+'px';d.style.height=(46+Math.random()*38)+'px';d.style.animationDuration=(55+Math.random()*50)+'s';d.style.animationDelay=(-Math.random()*80)+'s';z.append(d)}}
+  else if(kind==='nuages'){z.append(el('div','voileMeteo'));for(let i=0;i<8;i++){const d=el('div','nuage');d.style.top=(Math.random()*46)+'%';d.style.width=(150+Math.random()*170)+'px';d.style.height=(46+Math.random()*38)+'px';d.style.animationDuration=(55+Math.random()*50)+'s';d.style.animationDelay=(-Math.random()*80)+'s';z.append(d)}}
 }
 let postaleBase=null;
 function majPostale(lieu,enCombat){
@@ -3212,7 +3215,7 @@ function majLock(){
   const tb=el('button','locktest','🔧 Tester le son');tb.type='button';tb.onclick=ouvrirTestSon;z.append(tb);
   const te=el('button','locktest','📤 Tester l’envoi');te.type='button';te.onclick=testerEnvoi;z.append(te);
   const tr=el('div','','');tr.id='test-envoi-rapport';tr.style.cssText='white-space:pre-wrap;font-size:.82rem;margin-top:6px;text-align:left';z.append(tr);
-  const tv=el('div','','version v138');tv.style.cssText='font-size:.72rem;opacity:.55;margin-top:4px';z.append(tv);
+  const tv=el('div','','version v139');tv.style.cssText='font-size:.72rem;opacity:.55;margin-top:4px';z.append(tv);
   const bx=el('button','go','💾 Exporter la partie (JSON)');bx.style.cssText='margin-top:8px';bx.onclick=()=>exporterPartie();z.append(bx);
   const bs=el('button','go','');bs.style.cssText='margin-top:8px;margin-left:8px';const majBs=()=>{bs.textContent=sonActif?'🔊 Son : oui':'🔇 Son : non'};majBs();bs.onclick=()=>{sonActif=!sonActif;try{localStorage.setItem('sonActif',sonActif?'1':'0')}catch(e){}majBs();if(sonActif)sonner('clic')};z.append(bs);
 }
