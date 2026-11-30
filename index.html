@@ -690,6 +690,10 @@ html,body{overflow-x:hidden}
 
 #meteoFx .nuage{position:absolute;left:-240px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(235,238,245,.40),rgba(235,238,245,0) 70%);animation:deriveNuage linear infinite}
 @keyframes deriveNuage{from{transform:translateX(0)}to{transform:translateX(125vw)}}
+
+#replayCap{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:97;max-width:min(680px,92vw);background:rgba(12,10,26,.94);border:2px solid #ffd94d;border-radius:14px;color:#fff;padding:10px 16px;font-weight:700;font-size:15px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.5);cursor:pointer}
+.slot.replayAtk{animation:replayLunge .6s ease;z-index:5}
+@keyframes replayLunge{30%{transform:scale(1.14);filter:brightness(1.55)}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1035,6 +1039,49 @@ function renderCombatFeed(rows,combat){
   z.append(el('div','jh','⚔️ Dernier round — Tour n°'+row.tour));
   if(!tourDebloque(row)){const m=el('div','reslock','🎲 Lance les dés du dernier résultat pour afficher le round ici');VERROUS.push({tour:row.tour,row:row,el:m,feed:true});z.append(m);return}
   z.append(blocResumeCourt(row));
+  const br=el('button','go','▶ Revoir le round');br.style.cssText='margin-top:8px';br.onclick=()=>jouerReplay(row);z.append(br);
+}
+
+/* v137 — replay animé du dernier round : les dés se rejouent sur le plateau */
+let replayEnCours=false;
+function slotParNom(nom){
+  const cible=String(nom||'').toLowerCase();
+  const els=document.querySelectorAll('.slot');
+  for(const s of els){const pn=s.querySelector('.pokename');if(!pn)continue;const t=pn.textContent.trim().toLowerCase();if(t===cible||t.startsWith(cible)||cible.startsWith(t.split(' ')[0]))return s}
+  return null;
+}
+async function jouerReplay(row){
+  if(replayEnCours||!row)return;replayEnCours=true;
+  const cap=el('div','');cap.id='replayCap';document.body.append(cap);
+  const attente=ms=>new Promise(r=>setTimeout(r,ms));
+  const finir=()=>{if(cap.isConnected)cap.remove();replayEnCours=false};
+  cap.onclick=finir;
+  cap.textContent='▶ Replay — Tour n°'+row.tour+' (touche pour arrêter)';
+  await attente(1000);
+  const des=row.des_json||[];
+  for(const x of des){
+    if(!cap.isConnected)break;
+    const label=x.label||'';
+    const noms=[...document.querySelectorAll('.slot .pokename')].map(e=>e.textContent.trim());
+    let atk=null,cib=null;
+    for(const n of noms){const cle=n.split(' ')[0];if(cle&&label.includes(cle)){atk=n;break}}
+    for(const n of noms){if(n!==atk){const cle=n.split(' ')[0];if(cle&&label.includes(cle)){cib=n;break}}}
+    const sAtk=atk?slotParNom(atk):null,sCib=cib?slotParNom(cib):null;
+    if(sAtk){sAtk.classList.add('replayAtk');setTimeout(()=>sAtk.classList.remove('replayAtk'),650)}
+    cap.textContent='🎲 '+label+(x.resultat?' — '+x.resultat:'');
+    await attente(700);
+    if(!cap.isConnected)break;
+    const v=x.verdict||'';
+    const md=v.match(/(\d+)\s*d[ée]g[âa]ts/i),mh=v.match(/\+(\d+)\s*PV|r[ée]cup[èe]re\s*(\d+)/i);
+    if(sCib&&(md||/K\.O\./.test(v))){
+      sCib.classList.add('hit');setTimeout(()=>sCib.classList.remove('hit'),450);
+      if(md){const sp=el('span','dmgpop');sp.textContent='−'+md[1];sCib.append(sp);setTimeout(()=>sp.remove(),1150)}
+      if(/K\.O\./.test(v)){const im=sCib.querySelector('img.sprite');if(im)setTimeout(()=>im.classList.add('koFall'),250)}
+    }else if(sAtk&&mh){const sp=el('span','healpop');sp.textContent='+'+(mh[1]||mh[2]);sAtk.append(sp);setTimeout(()=>sp.remove(),1150)}
+    if(v)cap.textContent='🎲 '+label+' → '+v;
+    await attente(1300);
+  }
+  if(cap.isConnected){cap.textContent='⏹ Fin du round — touche pour fermer';setTimeout(finir,3500)}
 }
 let SELECTION_COMBAT=null;
 function chargerSelectionCombat(objectifs){SELECTION_COMBAT=null;const row=(objectifs||[]).find(o=>o.categorie==='combat_selection');if(row){try{const d=JSON.parse(row.texte);if(d&&Array.isArray(d.dresseurs))SELECTION_COMBAT=d.dresseurs}catch(e){}}}
@@ -3084,7 +3131,7 @@ function majLock(){
   const tb=el('button','locktest','🔧 Tester le son');tb.type='button';tb.onclick=ouvrirTestSon;z.append(tb);
   const te=el('button','locktest','📤 Tester l’envoi');te.type='button';te.onclick=testerEnvoi;z.append(te);
   const tr=el('div','','');tr.id='test-envoi-rapport';tr.style.cssText='white-space:pre-wrap;font-size:.82rem;margin-top:6px;text-align:left';z.append(tr);
-  const tv=el('div','','version v136');tv.style.cssText='font-size:.72rem;opacity:.55;margin-top:4px';z.append(tv);
+  const tv=el('div','','version v137');tv.style.cssText='font-size:.72rem;opacity:.55;margin-top:4px';z.append(tv);
   const bx=el('button','go','💾 Exporter la partie (JSON)');bx.style.cssText='margin-top:8px';bx.onclick=()=>exporterPartie();z.append(bx);
   const bs=el('button','go','');bs.style.cssText='margin-top:8px;margin-left:8px';const majBs=()=>{bs.textContent=sonActif?'🔊 Son : oui':'🔇 Son : non'};majBs();bs.onclick=()=>{sonActif=!sonActif;try{localStorage.setItem('sonActif',sonActif?'1':'0')}catch(e){}majBs();if(sonActif)sonner('clic')};z.append(bs);
 }
