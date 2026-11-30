@@ -850,8 +850,10 @@ function chargerChromatiques(objectifs){CHROMATIQUES=[];const row=(objectifs||[]
 function poseSpritePoke(img,p,back,dernier){
   const id=dexId(p);if(!id)return;
   const chr=estChroma(p);
-  img.src=chr?spriteShinyUrl(id,back):spriteUrl(id,back);
-  img.onerror=()=>{img.onerror=()=>{img.onerror=null;if(dernier)dernier();else img.src='missingno.png'};img.src=chr?officialShinyUrl(id):officialUrl(id)};
+  const chain=['https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/'+(back?'back/':'')+(chr?'shiny/':'')+id+'.gif',chr?spriteShinyUrl(id,back):spriteUrl(id,back),chr?officialShinyUrl(id):officialUrl(id)];
+  let i=0;
+  img.onerror=()=>{i++;if(i<chain.length){img.src=chain[i]}else{img.onerror=null;if(dernier)dernier();else img.src='missingno.png'}};
+  img.src=chain[0];
 }
 async function exporterPartie(){
   const tables=['etat','pokemon','personnages','dresseurs','inventaire','objectifs','journal','annonces','rencontres'];
@@ -1116,6 +1118,44 @@ function majPostale(lieu,enCombat){
   $('postale-txt').textContent=lieu;
   z.classList.add('show');clearTimeout(z._t);z._t=setTimeout(()=>z.classList.remove('show'),2800);
 }
+
+/* v135 — bande-son synthétisée : thèmes originaux selon le lieu et le combat */
+const MUSIQ={timer:null,etape:0,theme:null,prochain:0};
+const THEMES_MUSIQ={
+  ville:{tempo:96,onde:'triangle',vol:.05,mel:[72,0,76,0,79,0,76,0,74,0,77,0,81,0,77,0],basse:[48,0,0,0,55,0,0,0,50,0,0,0,55,0,0,0]},
+  route:{tempo:112,onde:'square',vol:.036,mel:[69,0,72,74,76,0,74,72,74,0,76,79,76,0,74,0],basse:[45,0,52,0,45,0,52,0,43,0,50,0,45,0,52,0]},
+  foret:{tempo:80,onde:'triangle',vol:.05,mel:[69,0,0,72,0,0,76,0,74,0,0,72,0,0,0,0],basse:[45,0,0,0,0,0,48,0,43,0,0,0,45,0,0,0]},
+  combat:{tempo:138,onde:'sawtooth',vol:.028,mel:[64,64,0,67,0,64,70,0,64,64,0,67,0,72,70,67],basse:[40,0,40,40,0,40,0,40,38,0,38,38,0,41,0,43]}
+};
+function jouerNote(midi,t,dur,onde,vol){
+  if(!midi)return;const c=ac();if(!c)return;
+  const o=c.createOscillator(),g=c.createGain();
+  o.type=onde;o.frequency.value=440*Math.pow(2,(midi-69)/12);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+dur+.03);
+}
+function planifierMusique(){
+  if(!sonActif||!MUSIQ.theme)return;
+  const c=ac();if(!c||c.state!=='running')return;
+  const th=THEMES_MUSIQ[MUSIQ.theme];if(!th)return;
+  const pas=60/th.tempo/2;
+  if(!MUSIQ.prochain)MUSIQ.prochain=c.currentTime+.06;
+  while(MUSIQ.prochain<c.currentTime+.14){
+    const i=MUSIQ.etape%16;
+    jouerNote(th.mel[i],MUSIQ.prochain,pas*.92,th.onde,th.vol);
+    jouerNote(th.basse[i],MUSIQ.prochain,pas*.92,'square',th.vol*.7);
+    MUSIQ.prochain+=pas;MUSIQ.etape++;
+  }
+}
+function majMusique(){
+  const lieu=(lieuCourant||'').toLowerCase();
+  let th='route';
+  if(combatActif)th='combat';
+  else if(/forêt|foret|forest|grotte|caverne|tour pokémon|tour pokemon/.test(lieu))th='foret';
+  else if(/jadielle|argenta|azuria|carmin|céladopole|celadopole|safrania|parmanie|palette|cramois|lavanville|indigo|casino|centre|mart|magasin|océane|oceane|paquebot/.test(lieu))th='ville';
+  if(th!==MUSIQ.theme){MUSIQ.theme=th;MUSIQ.etape=0;const c=ac();if(c)MUSIQ.prochain=Math.max(MUSIQ.prochain||0,c.currentTime+.05)}
+  if(!MUSIQ.timer)MUSIQ.timer=setInterval(planifierMusique,25);
+}
 function renderArena(list,rows,etat){
   const act=list.filter(p=>p.actif),F=$('foes'),A=$('allies');
   const enCombat=act.some(p=>p.proprietaire==='Adversaire');
@@ -1144,7 +1184,7 @@ function renderArena(list,rows,etat){
       if(!am){am=el('div','ambiance');ar.append(am)}
       if(am.dataset.k!==amb){am.dataset.k=amb;am.className='ambiance '+amb;am.innerHTML=amb==='feuilles'?'<i>🍃</i><i>🍃</i><i>🍃</i><i>🍃</i><i>🍃</i>':''}
     }else if(am)am.remove();
-    majMeteoFx(etat?etat.meteo:'');majPostale(lieuCourant,enCombat);
+    majMeteoFx(etat?etat.meteo:'');majPostale(lieuCourant,enCombat);majMusique();
   }
   const sc=$('scene');
   if(sc){
@@ -3044,7 +3084,7 @@ function majLock(){
   const tb=el('button','locktest','🔧 Tester le son');tb.type='button';tb.onclick=ouvrirTestSon;z.append(tb);
   const te=el('button','locktest','📤 Tester l’envoi');te.type='button';te.onclick=testerEnvoi;z.append(te);
   const tr=el('div','','');tr.id='test-envoi-rapport';tr.style.cssText='white-space:pre-wrap;font-size:.82rem;margin-top:6px;text-align:left';z.append(tr);
-  const tv=el('div','','version v134');tv.style.cssText='font-size:.72rem;opacity:.55;margin-top:4px';z.append(tv);
+  const tv=el('div','','version v135');tv.style.cssText='font-size:.72rem;opacity:.55;margin-top:4px';z.append(tv);
   const bx=el('button','go','💾 Exporter la partie (JSON)');bx.style.cssText='margin-top:8px';bx.onclick=()=>exporterPartie();z.append(bx);
   const bs=el('button','go','');bs.style.cssText='margin-top:8px;margin-left:8px';const majBs=()=>{bs.textContent=sonActif?'🔊 Son : oui':'🔇 Son : non'};majBs();bs.onclick=()=>{sonActif=!sonActif;try{localStorage.setItem('sonActif',sonActif?'1':'0')}catch(e){}majBs();if(sonActif)sonner('clic')};z.append(bs);
 }
