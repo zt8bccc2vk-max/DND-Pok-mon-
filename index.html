@@ -694,6 +694,16 @@ html,body{overflow-x:hidden}
 #replayCap{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:97;max-width:min(680px,92vw);background:rgba(12,10,26,.94);border:2px solid #ffd94d;border-radius:14px;color:#fff;padding:10px 16px;font-weight:700;font-size:15px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.5);cursor:pointer}
 .slot.replayAtk{animation:replayLunge .6s ease;z-index:5}
 @keyframes replayLunge{30%{transform:scale(1.14);filter:brightness(1.55)}}
+
+#actionsRapides{background:#171233;border:2px solid #3b2a6d;border-radius:14px;padding:10px;margin:0 0 10px}
+.arRow{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;align-items:center}
+.arBtn{background:#241a4d;color:#fff;border:2px solid #57468f;border-radius:999px;padding:7px 12px;font-weight:700;font-size:13px;cursor:pointer}
+.arBtn.sel{background:#ffd94d;color:#241a4d;border-color:#ffd94d}
+.arBtn.cible{border-color:#e5484d}
+.arLab{font-weight:800;color:#ffd94d;font-size:13px}
+.arnote{font-size:12px;color:#bdb4e6}
+.slot.ciblable{cursor:pointer;outline:3px solid rgba(229,72,77,.85);outline-offset:-3px;border-radius:14px;animation:ciblePulse 1s infinite}
+@keyframes ciblePulse{50%{outline-color:rgba(229,72,77,.25)}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -779,6 +789,7 @@ html,body{overflow-x:hidden}
         <label class="flab">Je suis</label>
         <div id="f-lock"></div>
         <select id="f-joueur" class="fin" style="display:none"><option>Axel</option><option>Julien</option></select>
+        <div id="actionsRapides" hidden></div>
         <label class="flab" for="f-texte">Mon annonce</label>
         <textarea id="f-texte" class="fin" rows="3" placeholder="Ex : Mélodie : Écras'Face sur le Magnéti de Bob !"></textarea>
         <button id="f-send" class="go big">📣 Envoyer l’annonce</button>
@@ -1203,6 +1214,76 @@ function majMusique(){
   if(th!==MUSIQ.theme){MUSIQ.theme=th;MUSIQ.etape=0;const c=ac();if(c)MUSIQ.prochain=Math.max(MUSIQ.prochain||0,c.currentTime+.05)}
   if(!MUSIQ.timer)MUSIQ.timer=setInterval(planifierMusique,25);
 }
+
+/* v138 — actions rapides : boutons d'attaque + ciblage au toucher */
+let arSel={poke:null,pokeNom:'',attaque:null},arSig='',__listeActuelle=null,__etatActuel=null;
+function composerAction(nomPoke,attaque,cible){
+  const ta=$('f-texte');if(!ta)return;
+  const phrase=nomPoke+' : '+attaque+(cible?' sur '+cible:'')+' !';
+  ta.value=(ta.value.trim()?ta.value.trim()+' ':'')+phrase;
+  arSel.attaque=null;arSig='';
+  if(__listeActuelle)majActionsRapides(__listeActuelle,__etatActuel);
+  ta.scrollIntoView({behavior:'smooth',block:'center'});ta.focus();
+  if(sonActif)sonner('clic');
+}
+function composerChangement(nomActif,nomBanc){
+  const ta=$('f-texte');if(!ta)return;
+  ta.value=(ta.value.trim()?ta.value.trim()+' ':'')+'Je rappelle '+nomActif+', envoie '+nomBanc+' !';
+  if(__listeActuelle)majActionsRapides(__listeActuelle,__etatActuel);
+  ta.scrollIntoView({behavior:'smooth',block:'center'});ta.focus();
+  if(sonActif)sonner('clic');
+}
+function attacherCibles(){
+  document.querySelectorAll('#foeside .slot').forEach(s=>{
+    s.classList.remove('ciblable');s.onclick=null;
+    if(!arSel.attaque)return;
+    const pn=s.querySelector('.pokename');if(!pn)return;
+    const nom=pn.textContent.trim();
+    s.classList.add('ciblable');
+    s.onclick=()=>composerAction(arSel.pokeNom,arSel.attaque,nom);
+  });
+}
+function majActionsRapides(list,etat){
+  __listeActuelle=list;__etatActuel=etat;
+  const z=$('actionsRapides');if(!z)return;
+  const enAttente=etat&&etat.phase==='attente_actions';
+  const mes=(list||[]).filter(p=>joueurLocal&&p.proprietaire===joueurLocal);
+  const actifs=mes.filter(p=>p.actif&&p.pv_actuel>0);
+  const foes=(list||[]).filter(p=>p.proprietaire==='Adversaire'&&p.actif&&p.pv_actuel>0);
+  const sig=enAttente+'|'+actifs.map(p=>p.id+':'+(p.attaques||[]).join('/')).join(',')+'|'+foes.map(p=>p.id).join(',')+'|'+(arSel.poke||'')+'|'+(arSel.attaque||'');
+  if(sig===arSig){attacherCibles();return}
+  arSig=sig;
+  z.replaceChildren();
+  if(!enAttente||!actifs.length){z.hidden=true;attacherCibles();return}
+  z.hidden=false;
+  z.append(el('div','flab','⚡ Actions rapides'));
+  if(!arSel.poke||!actifs.some(p=>p.id===arSel.poke)){arSel.poke=actifs[0].id;arSel.pokeNom=actifs[0].nom}
+  if(actifs.length>1){
+    const r=el('div','arRow');
+    actifs.forEach(p=>{const b=el('button','arBtn'+(p.id===arSel.poke?' sel':''),p.nom);b.type='button';b.onclick=()=>{arSel.poke=p.id;arSel.pokeNom=p.nom;arSel.attaque=null;arSig='';majActionsRapides(list,etat)};r.append(b)});
+    z.append(r);
+  }
+  const poke=actifs.find(p=>p.id===arSel.poke);
+  const ra=el('div','arRow');
+  (poke.attaques||[]).forEach(a=>{const b=el('button','arBtn'+(a===arSel.attaque?' sel':''),a);b.type='button';b.onclick=()=>{arSel.attaque=(arSel.attaque===a?null:a);arSig='';majActionsRapides(list,etat)};ra.append(b)});
+  z.append(ra);
+  if(arSel.attaque){
+    const rc=el('div','arRow');
+    rc.append(el('span','arLab','🎯 Cible :'));
+    foes.forEach(f=>{const b=el('button','arBtn cible',f.nom);b.type='button';b.onclick=()=>composerAction(poke.nom,arSel.attaque,f.nom);rc.append(b)});
+    const b0=el('button','arBtn cible','Sans cible précise');b0.type='button';b0.onclick=()=>composerAction(poke.nom,arSel.attaque,null);rc.append(b0);
+    z.append(rc);
+    z.append(el('div','arnote','Ou touche directement un adversaire sur le plateau.'));
+  }
+  const banc=mes.filter(p=>!p.actif&&p.pv_actuel>0);
+  if(banc.length){
+    const rs=el('div','arRow');
+    rs.append(el('span','arLab','🔄 Changer :'));
+    banc.forEach(p=>{const b=el('button','arBtn',p.nom);b.type='button';b.onclick=()=>composerChangement(poke.nom,p.nom);rs.append(b)});
+    z.append(rs);
+  }
+  attacherCibles();
+}
 function renderArena(list,rows,etat){
   const act=list.filter(p=>p.actif),F=$('foes'),A=$('allies');
   const enCombat=act.some(p=>p.proprietaire==='Adversaire');
@@ -1231,7 +1312,7 @@ function renderArena(list,rows,etat){
       if(!am){am=el('div','ambiance');ar.append(am)}
       if(am.dataset.k!==amb){am.dataset.k=amb;am.className='ambiance '+amb;am.innerHTML=amb==='feuilles'?'<i>🍃</i><i>🍃</i><i>🍃</i><i>🍃</i><i>🍃</i>':''}
     }else if(am)am.remove();
-    majMeteoFx(etat?etat.meteo:'');majPostale(lieuCourant,enCombat);majMusique();
+    majMeteoFx(etat?etat.meteo:'');majPostale(lieuCourant,enCombat);majMusique();majActionsRapides(list,etat);
   }
   const sc=$('scene');
   if(sc){
@@ -3131,7 +3212,7 @@ function majLock(){
   const tb=el('button','locktest','🔧 Tester le son');tb.type='button';tb.onclick=ouvrirTestSon;z.append(tb);
   const te=el('button','locktest','📤 Tester l’envoi');te.type='button';te.onclick=testerEnvoi;z.append(te);
   const tr=el('div','','');tr.id='test-envoi-rapport';tr.style.cssText='white-space:pre-wrap;font-size:.82rem;margin-top:6px;text-align:left';z.append(tr);
-  const tv=el('div','','version v137');tv.style.cssText='font-size:.72rem;opacity:.55;margin-top:4px';z.append(tv);
+  const tv=el('div','','version v138');tv.style.cssText='font-size:.72rem;opacity:.55;margin-top:4px';z.append(tv);
   const bx=el('button','go','💾 Exporter la partie (JSON)');bx.style.cssText='margin-top:8px';bx.onclick=()=>exporterPartie();z.append(bx);
   const bs=el('button','go','');bs.style.cssText='margin-top:8px;margin-left:8px';const majBs=()=>{bs.textContent=sonActif?'🔊 Son : oui':'🔇 Son : non'};majBs();bs.onclick=()=>{sonActif=!sonActif;try{localStorage.setItem('sonActif',sonActif?'1':'0')}catch(e){}majBs();if(sonActif)sonner('clic')};z.append(bs);
 }
