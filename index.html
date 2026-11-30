@@ -1250,6 +1250,7 @@ function majActionsRapides(list,etat){
   __listeActuelle=list;__etatActuel=etat;
   const z=$('actionsRapides');if(!z)return;
   const enAttente=etat&&etat.phase==='attente_actions';
+  const joueurLocal=localStorage.getItem('joueurLocal')||'';
   const mes=(list||[]).filter(p=>joueurLocal&&p.proprietaire===joueurLocal);
   const actifs=mes.filter(p=>p.actif&&p.pv_actuel>0);
   const foes=(list||[]).filter(p=>p.proprietaire==='Adversaire'&&p.actif&&p.pv_actuel>0);
@@ -3215,7 +3216,7 @@ function majLock(){
   const tb=el('button','locktest','🔧 Tester le son');tb.type='button';tb.onclick=ouvrirTestSon;z.append(tb);
   const te=el('button','locktest','📤 Tester l’envoi');te.type='button';te.onclick=testerEnvoi;z.append(te);
   const tr=el('div','','');tr.id='test-envoi-rapport';tr.style.cssText='white-space:pre-wrap;font-size:.82rem;margin-top:6px;text-align:left';z.append(tr);
-  const tv=el('div','','version v139');tv.style.cssText='font-size:.72rem;opacity:.55;margin-top:4px';z.append(tv);
+  const tv=el('div','','version v140');tv.style.cssText='font-size:.72rem;opacity:.55;margin-top:4px';z.append(tv);
   const bx=el('button','go','💾 Exporter la partie (JSON)');bx.style.cssText='margin-top:8px';bx.onclick=()=>exporterPartie();z.append(bx);
   const bs=el('button','go','');bs.style.cssText='margin-top:8px;margin-left:8px';const majBs=()=>{bs.textContent=sonActif?'🔊 Son : oui':'🔇 Son : non'};majBs();bs.onclick=()=>{sonActif=!sonActif;try{localStorage.setItem('sonActif',sonActif?'1':'0')}catch(e){}majBs();if(sonActif)sonner('clic')};z.append(bs);
 }
