@@ -2993,7 +2993,7 @@ async function testerEnvoi(){
     if(net!==brut){try{const r=await fetch(SUPABASE_URL+'/rest/v1/annonces',{method:'POST',headers:ent,body:JSON.stringify({code_partie:partie,joueur:joueur,texte:net,tour:0,statut:'envoyee'})});lignes.push('TON texte nettoyé : '+(r.ok?('✔ OK (HTTP '+r.status+')'):('❌ HTTP '+r.status)))}catch(e){lignes.push('TON texte nettoyé : ❌ '+((e&&e.message)||e))}maj()}
   } else {lignes.push('(Compose une annonce pour tester TON texte aussi)');maj()}
 }
-function setConn(ok){$('dot').className='dot'+(ok?' on':'');$('conn').textContent=ok?'en direct':'hors ligne'}
+function setConn(ok){$('dot').className='dot'+(ok?' on':'');$('conn').textContent=!ok?'hors ligne':(combatActif?'🔴 en direct — combat':'en direct')}
 
 let enCharge=false,enAttente=false;
 let loaderVuA=0,loaderMinMs=0,pageCacheeA=0;
@@ -3084,7 +3084,7 @@ function majLock(){
   const tb=el('button','locktest','🔧 Tester le son');tb.type='button';tb.onclick=ouvrirTestSon;z.append(tb);
   const te=el('button','locktest','📤 Tester l’envoi');te.type='button';te.onclick=testerEnvoi;z.append(te);
   const tr=el('div','','');tr.id='test-envoi-rapport';tr.style.cssText='white-space:pre-wrap;font-size:.82rem;margin-top:6px;text-align:left';z.append(tr);
-  const tv=el('div','','version v135');tv.style.cssText='font-size:.72rem;opacity:.55;margin-top:4px';z.append(tv);
+  const tv=el('div','','version v136');tv.style.cssText='font-size:.72rem;opacity:.55;margin-top:4px';z.append(tv);
   const bx=el('button','go','💾 Exporter la partie (JSON)');bx.style.cssText='margin-top:8px';bx.onclick=()=>exporterPartie();z.append(bx);
   const bs=el('button','go','');bs.style.cssText='margin-top:8px;margin-left:8px';const majBs=()=>{bs.textContent=sonActif?'🔊 Son : oui':'🔇 Son : non'};majBs();bs.onclick=()=>{sonActif=!sonActif;try{localStorage.setItem('sonActif',sonActif?'1':'0')}catch(e){}majBs();if(sonActif)sonner('clic')};z.append(bs);
 }
@@ -3164,7 +3164,8 @@ async function demarrer(){
   ['etat','pokemon','annonces','journal','personnages','dresseurs','inventaire','objectifs','rencontres'].forEach(t=>{
     db.channel('jeu-'+t+'-'+partie).on('postgres_changes',{event:'*',schema:'public',table:t,filter:'code_partie=eq.'+partie},charger).subscribe();
   });
-  setInterval(charger,5000);
+  /* v136 — temps réel pratique : en combat, rechargement toutes les 1,8 s (5 s hors combat) */
+  (function boucleChargement(){ setTimeout(()=>{ charger(); boucleChargement(); }, combatActif?1800:5000); })();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)charger()});
   window.addEventListener('focus',()=>charger());
 }
