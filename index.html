@@ -3239,7 +3239,7 @@ function majLock(){
   const tb=el('button','locktest','🔧 Tester le son');tb.type='button';tb.onclick=ouvrirTestSon;z.append(tb);
   const te=el('button','locktest','📤 Tester l’envoi');te.type='button';te.onclick=testerEnvoi;z.append(te);
   const tr=el('div','','');tr.id='test-envoi-rapport';tr.style.cssText='white-space:pre-wrap;font-size:.82rem;margin-top:6px;text-align:left';z.append(tr);
-  const tv=el('div','','version v141');tv.style.cssText='font-size:.72rem;opacity:.55;margin-top:4px';z.append(tv);
+  const tv=el('div','','version v142');tv.style.cssText='font-size:.72rem;opacity:.55;margin-top:4px';z.append(tv);
   const bx=el('button','go','💾 Exporter la partie (JSON)');bx.style.cssText='margin-top:8px';bx.onclick=()=>exporterPartie();z.append(bx);
   const bs=el('button','go','');bs.style.cssText='margin-top:8px;margin-left:8px';const majBs=()=>{bs.textContent=sonActif?'🔊 Son : oui':'🔇 Son : non'};majBs();bs.onclick=()=>{sonActif=!sonActif;try{localStorage.setItem('sonActif',sonActif?'1':'0')}catch(e){}majBs();if(sonActif)sonner('clic')};z.append(bs);
     const b3=el('button','go','');b3.style.cssText='margin-top:8px;margin-left:8px';const majB3=()=>{b3.textContent=vue3dOn()?'🧊 3D : oui':'🧊 3D : non'};majB3();b3.onclick=()=>{try{localStorage.setItem('vue3d',vue3dOn()?'0':'1')}catch(e){}majB3();arenaSig='';charger()};z.append(b3);
@@ -3317,11 +3317,13 @@ async function demarrer(){
   const bs=$('btn-son');if(bs)bs.addEventListener('click',basculeSon);
   const rp=$('rech-persos');if(rp)rp.addEventListener('input',appliqueRecherchePersos);
   const rj=$('rech-journal');if(rj)rj.addEventListener('input',appliquerFiltreJournal);
+  let rtOk=false;
   ['etat','pokemon','annonces','journal','personnages','dresseurs','inventaire','objectifs','rencontres'].forEach(t=>{
-    db.channel('jeu-'+t+'-'+partie).on('postgres_changes',{event:'*',schema:'public',table:t,filter:'code_partie=eq.'+partie},charger).subscribe();
+    db.channel('jeu-'+t+'-'+partie).on('postgres_changes',{event:'*',schema:'public',table:t,filter:'code_partie=eq.'+partie},charger).subscribe(s=>{if(t==='etat')rtOk=(s==='SUBSCRIBED')});
   });
-  /* v136 — temps réel pratique : en combat, rechargement toutes les 1,8 s (5 s hors combat) */
-  (function boucleChargement(){ setTimeout(()=>{ charger(); boucleChargement(); }, combatActif?1800:5000); })();
+  /* v142 — économie de quota : quand le temps réel est connecté, il fait le travail en direct ;
+     le rechargement automatique devient un filet lent (45 s). Sinon, repli v136 (1,8 s combat / 5 s). */
+  (function boucleChargement(){ setTimeout(()=>{ charger(); boucleChargement(); }, rtOk?45000:(combatActif?1800:5000)); })();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)charger()});
   window.addEventListener('focus',()=>charger());
 }
