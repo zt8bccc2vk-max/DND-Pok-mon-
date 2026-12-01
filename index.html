@@ -2592,8 +2592,30 @@ function fermerPokedex(){const z=$('pokedex');if(z)z.hidden=true;if(window._dexA
 function majLecEvt(){const z=$('lec-evt');if(!z)return;z.replaceChildren();const r=window._lecRow;if(!r)return;const evt=evtPourTour(r.tour);if(evt&&tourDebloque(r))z.append(boutonEvt(evt))}
 function noteDeRevele(tour,i){const k=cleReveal(tour);let arr=[];try{arr=JSON.parse(localStorage.getItem(k)||'[]')}catch(e){}if(!arr.includes(i)){arr.push(i);try{localStorage.setItem(k,JSON.stringify(arr))}catch(e){}}majVerrous(tour)}
 function hookDeRevele(key){sonner('de');const m=String(key).replace(/^jouer-/,'');const p=m.lastIndexOf('-');if(p<0)return;const id=m.slice(0,p),i=+m.slice(p+1);const tour=TOUR_PAR_ID[id];if(tour!=null)noteDeRevele(tour,i)}
+/* v145 — Titres qui ne spoilent plus : le paragraphe-titre d'une résolution ne garde que lieu + horloge + jour ; le résumé en majuscules des résultats est retiré à l'affichage (le texte stocké ne change pas). */
+function texteSansSpoil(texte){
+  const t=String(texte||'');
+  const lignes=t.split('\n');
+  let i=0;
+  while(i<lignes.length&&!lignes[i].trim())i++;
+  if(i<lignes.length&&/TOUR\s+\d+/.test(lignes[i])&&/R[\u00c9E]SOLUTION/.test(lignes[i])){i++;while(i<lignes.length&&!lignes[i].trim())i++}
+  if(i>=lignes.length)return t;
+  const p=lignes[i];
+  const partMaj=x=>{const L=String(x||'').replace(/[^A-Za-z\u00c0-\u00d6\u00d8-\u00de\u00e0-\u00f6\u00f8-\u00ff]/g,'');if(L.length<8)return false;const U=L.replace(/[^A-Z\u00c0-\u00d6\u00d8-\u00de]/g,'');return (U.length/L.length)>=0.7};
+  let np=null;
+  const mJ=p.match(/^(.*?Jour\s+\d+\s+\u2014\s+[^.]*\.)\s+(.*)$/);
+  if(mJ&&partMaj(mJ[2]))np=mJ[1];
+  if(np===null){
+    const k=p.indexOf('. ');
+    if(k>0&&partMaj(p.slice(k+2)))np=p.slice(0,k+1);
+    else if(p.length>12&&!/[a-z\u00e0-\u00f6\u00f8-\u00ff]/.test(p))np='';
+  }
+  if(np===null)return t;
+  lignes[i]=np;
+  return lignes.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+}
 function blocResolution(row,mode){
-  const texte=row.texte_resolution||'';
+  const texte=texteSansSpoil(row.texte_resolution||'');
   const contenu=mode==='plein'?texte:mode==='apercu'?(texte.slice(0,300)+(texte.length>300?'…':'')):(texte.slice(0,80)+'…');
   const balise=mode==='snippet'?'span':'div';
   if(tourDebloque(row))return el(balise,'',contenu);
@@ -2605,7 +2627,7 @@ function blocResumeCourt(row){
   const moi=(localStorage.getItem('joueurLocal')||'').toLowerCase();
   const wrap=el('div','rcourt');
   const des=row.des_json||[];
-  if(!des.length){wrap.append(el('div','',(row.texte_resolution||'').slice(0,300)));return wrap}
+  if(!des.length){wrap.append(el('div','',texteSansSpoil(row.texte_resolution||'').slice(0,300)));return wrap}
   const lignes=el('div','rlines');lignes.hidden=true;
   const btnCalc=el('button','go calctoggle','🎲 Voir les calculs');btnCalc.type='button';
   btnCalc.onclick=()=>{lignes.hidden=!lignes.hidden;btnCalc.textContent=lignes.hidden?'🎲 Voir les calculs':'🎲 Masquer les calculs'};
@@ -2624,7 +2646,7 @@ function blocResumeCourt(row){
     else{ligne.append(document.createTextNode((qui?qui+' — ':'')+action+suite))}
     lignes.append(ligne);
   });
-  const paras=String(row.texte_resolution||'').split(/\n\s*\n/);
+  const paras=String(texteSansSpoil(row.texte_resolution||'')).split(/\n\s*\n/);
   const conc=paras.find(t=>/^\s*CONCLUSION/i.test(t));
   if(conc){const c=conc.trim();wrap.append(el('div','rconc',c.length>340?c.slice(0,340)+'…':c))}
   return wrap;
@@ -2776,8 +2798,8 @@ function ouvrirLecture(r){
   TOUR_PAR_ID[r.id]=r.tour;
   const lt=$('lec-txt');
   for(let k=VERROUS.length-1;k>=0;k--){if(VERROUS[k].el===lt)VERROUS.splice(k,1)}
-  if(tourDebloque(r)){lt.textContent=r.texte_resolution||'';lt.classList.remove('reslock')}
-  else{lt.textContent='🎲 Lance les dés pour découvrir la résolution';lt.classList.add('reslock');VERROUS.push({tour:r.tour,row:r,el:lt,contenu:r.texte_resolution||'',surPlace:true})}
+  if(tourDebloque(r)){lt.textContent=texteSansSpoil(r.texte_resolution||'');lt.classList.remove('reslock')}
+  else{lt.textContent='🎲 Lance les dés pour découvrir la résolution';lt.classList.add('reslock');VERROUS.push({tour:r.tour,row:r,el:lt,contenu:texteSansSpoil(r.texte_resolution||''),surPlace:true})}
   z.hidden=false;z.scrollTop=0;
 }
 function fermerLecture(){const z=$('lecture');if(z)z.hidden=true}
@@ -2809,6 +2831,7 @@ function histDecoupe(txt,max){
   return out;
 }
 function histSegments(texte){
+  texte=texteSansSpoil(texte);
   const sp=histSpeakers(),segs=[];
   String(texte||'').split(/\n+/).forEach(par=>{
     const t=par.trim();if(!t)return;
