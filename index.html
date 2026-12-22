@@ -3633,5 +3633,83 @@ function basculeSon(){
 }
 demarrer();
 </script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>
+/* v147 ESSAI GSAP — bloc 100 % additif : aucune fonction existante modifiée.
+   Si GSAP ne charge pas (ou mouvement réduit demandé), l'appli se comporte exactement comme la v146. */
+(function(){
+  if(!window.gsap) return;
+  if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var G = window.gsap;
+
+  /* 1) Entrées de panneaux : cascade décalée des cartes du panneau activé */
+  document.querySelectorAll('.tab').forEach(function(b){
+    b.addEventListener('click', function(){
+      var p = document.getElementById('p-' + b.dataset.t);
+      if(!p) return;
+      var items = [...p.children].filter(function(c){ return c.offsetParent !== null || getComputedStyle(c).display !== 'none'; });
+      if(!items.length) return;
+      G.fromTo(items,
+        {y: 16, opacity: 0},
+        {y: 0, opacity: 1, duration: .45, stagger: .055, ease: 'back.out(1.5)', overwrite: 'auto', clearProps: 'transform'});
+    });
+  });
+
+  /* 2) Dés : pop élastique à la révélation, flash critique / échec critique */
+  new MutationObserver(function(muts){
+    muts.forEach(function(m){
+      var d = m.target;
+      if(!d.classList || !d.classList.contains('die') || !d.classList.contains('revealed')) return;
+      if(d.dataset.gsapVu) return; d.dataset.gsapVu = '1';
+      G.fromTo(d, {scale: .45}, {scale: 1, duration: .55, ease: 'back.out(2.6)', clearProps: 'transform'});
+      if(d.classList.contains('crit')){
+        G.fromTo(d, {filter: 'brightness(2.4) saturate(1.5)'}, {filter: 'brightness(1) saturate(1)', duration: .7, ease: 'power2.out', clearProps: 'filter'});
+      } else if(d.classList.contains('fumble')){
+        G.fromTo(d, {x: 0}, {keyframes: [{x: -4}, {x: 4}, {x: -3}, {x: 0}], duration: .35, ease: 'power1.inOut', clearProps: 'transform'});
+      }
+    });
+  }).observe(document.body, {subtree: true, attributes: true, attributeFilter: ['class']});
+
+  /* 3) Ouvertures de panneaux plein écran : montée + fondu avec léger dépassement */
+  var MODALES = {lecture: '.lec-box', fiche: '#fiche-body', passeport: '#passeport-body', attaque: '#attaque .passfull',
+                 objet: '#objet-body', pokedex: '#pokedex-body', choix: '#choix-body', 'badge-overlay': '.bo-card', anim: '#anim-stage'};
+  Object.keys(MODALES).forEach(function(id){
+    var z = document.getElementById(id);
+    if(!z) return;
+    new MutationObserver(function(){
+      if(z.hidden) return;
+      var cible = z.querySelector(MODALES[id]) || z;
+      G.fromTo(cible,
+        {y: 26, opacity: 0, scale: .97},
+        {y: 0, opacity: 1, scale: 1, duration: .4, ease: 'back.out(1.6)', overwrite: 'auto', clearProps: 'transform,opacity'});
+    }).observe(z, {attributes: true, attributeFilter: ['hidden']});
+  });
+
+  /* 4) Arène : entrées en cascade des combattants + secousse d'impact amplifiée (le CSS .hit reste seul maître ensuite) */
+  [['foes', -20], ['allies', 20]].forEach(function(pair){
+    var zone = document.getElementById(pair[0]);
+    if(!zone) return;
+    new MutationObserver(function(muts){
+      var news = [];
+      muts.forEach(function(m){ m.addedNodes.forEach(function(n){ if(n.nodeType === 1 && n.classList.contains('slot')) news.push(n); }); });
+      if(news.length){
+        G.fromTo(news,
+          {y: pair[1], opacity: 0},
+          {y: 0, opacity: 1, duration: .5, stagger: .08, ease: 'back.out(1.7)', overwrite: 'auto', clearProps: 'transform,opacity'});
+      }
+      zone.querySelectorAll('.sprite.hit, .sprite.hit2').forEach(function(sp){
+        if(sp.dataset.gsapHit) return; sp.dataset.gsapHit = '1';
+        var gros = sp.classList.contains('hit2');
+        var amp = gros ? 9 : 5;
+        G.fromTo(sp, {x: 0}, {keyframes: [{x: -amp}, {x: amp}, {x: -amp * .6}, {x: amp * .4}, {x: 0}],
+          duration: gros ? .5 : .38, ease: 'power1.inOut', clearProps: 'transform'});
+        G.fromTo(sp, {filter: 'brightness(2.1)'}, {filter: 'brightness(1)', duration: .45, ease: 'power2.out', clearProps: 'filter'});
+        setTimeout(function(){ delete sp.dataset.gsapHit; }, 1200);
+      });
+    }).observe(zone, {childList: true, subtree: true});
+  });
+})();
+</script>
 </body>
 </html>
